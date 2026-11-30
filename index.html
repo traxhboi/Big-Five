@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PSYCHE·LAB — Psychological Personality Analyzer</title>
+  <meta name="description" content="Big Five (OCEAN) personality analyzer: 50 statements, radar profile, facet breakdown, archetype alignment and response-quality checks. Runs entirely in your browser.">
+  <meta name="theme-color" content="#05070d">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PSYCHE·LAB — Psychological Personality Analyzer">
+  <meta property="og:description" content="Big Five profile, radar chart, facets and response-quality checks. 100% client-side.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@500;700;800&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="intro">
+  <canvas id="bg" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" id="brand" href="#" aria-label="PSYCHE·LAB home">
+      <svg viewBox="0 0 64 64" width="28" height="28" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22e6ff"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><polygon points="32,8 55,25 46,52 18,52 9,25" fill="none" stroke="url(#lg)" stroke-width="4" stroke-linejoin="round"/><polygon points="32,21 44,29 40,43 24,43 20,29" fill="url(#lg)" opacity=".6"/><circle cx="32" cy="33" r="3" fill="#fff"/></svg>
+      <span class="brand-text">PSYCHE<em>·</em>LAB</span>
+    </a>
+    <nav class="topnav" aria-label="Primary">
+      <button class="btn ghost sm" id="btn-history" type="button" hidden>History</button>
+      <button class="btn ghost sm" id="btn-about" type="button">Method</button>
+    </nav>
+  </header>
+
+  <main id="app">
+
+    <!-- INTRO -->
+    <section class="screen active" data-screen="intro" aria-labelledby="intro-title">
+      <div class="hero">
+        <p class="eyebrow mono">// BIG FIVE · OCEAN MODEL · v1.0</p>
+        <h1 id="intro-title" data-focus>Psychological Personality Analyzer</h1>
+        <p class="lead">Answer 50 short statements and get a five-dimension profile, facet breakdown, archetype alignment and built-in response-quality checks. Everything is computed locally in your browser.</p>
+        <div class="chips">
+          <div class="chip"><b class="mono">50</b><span>statements</span></div>
+          <div class="chip"><b class="mono">~8</b><span>minutes</span></div>
+          <div class="chip"><b class="mono">0</b><span>bytes uploaded</span></div>
+        </div>
+        <div class="cta-row">
+          <button class="btn primary" id="btn-start" type="button">Begin analysis</button>
+          <button class="btn" id="btn-resume" type="button" hidden>Resume session</button>
+          <button class="btn ghost" id="btn-view-last" type="button" hidden>View last report</button>
+        </div>
+        <ul class="rules">
+          <li><span class="mono">01</span> Answer how you usually are, not how you wish to be.</li>
+          <li><span class="mono">02</span> Go with your first instinct. There are no right answers.</li>
+          <li><span class="mono">03</span> Keys <kbd>1</kbd>–<kbd>5</kbd> answer, <kbd>←</kbd> goes back.</li>
+        </ul>
+        <p class="disclaimer">For self-reflection and education only. This is not a clinical or diagnostic instrument and must not be used for hiring, screening or medical decisions. <a href="#" id="link-method">How it works</a></p>
+      </div>
+    </section>
+
+    <!-- TEST -->
+    <section class="screen" data-screen="test" aria-label="Questionnaire">
+      <div class="hud">
+        <div class="hud-left mono"><span id="hud-count">01</span><span class="dim">/50</span></div>
+        <div class="progress" id="progress" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress-fill"></div></div>
+        <div class="hud-right mono" id="hud-eta">~8 min left</div>
+      </div>
+      <div class="qcard panel" id="qcard" aria-live="polite">
+        <p class="qmeta mono" id="q-meta">STATEMENT 01</p>
+        <h2 class="qtext" id="q-text" data-focus></h2>
+        <div class="likert" id="likert" role="radiogroup" aria-labelledby="q-text"></div>
+        <div class="likert-legend mono" aria-hidden="true"><span>Disagree</span><span>Agree</span></div>
+      </div>
+      <div class="test-actions">
+        <button class="btn ghost sm" id="btn-back" type="button">← Back</button>
+        <span class="saved mono" id="saved-indicator">● autosaved</span>
+        <button class="btn ghost sm" id="btn-exit" type="button">Save &amp; exit</button>
+      </div>
+    </section>
+
+    <!-- ANALYZING -->
+    <section class="screen" data-screen="analyzing" aria-labelledby="scan-title">
+      <div class="scan">
+        <div class="orbit" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+        <h2 class="mono" id="scan-title" data-focus>Analyzing response patterns</h2>
+        <div class="scan-bar" aria-hidden="true"><div id="scan-bar"></div></div>
+        <ul id="scan-log" class="mono" aria-live="polite"></ul>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="screen" data-screen="results" aria-labelledby="res-title">
+      <div class="results-head">
+        <p class="eyebrow mono" id="res-date">// REPORT</p>
+        <h2 id="res-title" data-focus>Your personality profile</h2>
+      </div>
+
+      <div class="grid-results">
+        <article class="panel archetype reveal" id="archetype-card" style="--i:0"></article>
+        <article class="panel radar-panel reveal" style="--i:1">
+          <div class="panel-head">
+            <h3>Trait radar</h3>
+            <label class="toggle" id="compare-wrap"><input type="checkbox" id="chk-compare" disabled><span>Overlay previous</span></label>
+          </div>
+          <canvas id="radar" role="img" aria-label="Radar chart of your five personality trait scores"></canvas>
+          <div id="radar-legend" class="legend mono"></div>
+        </article>
+      </div>
+
+      <div id="trait-cards" class="trait-cards"></div>
+
+      <div class="grid-results">
+        <article class="panel reveal" id="quality-card" style="--i:5"></article>
+        <article class="panel reveal" id="history-card" style="--i:6"></article>
+      </div>
+
+      <div class="actions-bar">
+        <button class="btn" type="button" data-act="png">Download radar PNG</button>
+        <button class="btn" type="button" data-act="json">Export JSON</button>
+        <button class="btn" type="button" data-act="print">Print / Save PDF</button>
+        <button class="btn" type="button" data-act="copy">Copy summary</button>
+        <button class="btn primary" type="button" data-act="retake">Retake</button>
+        <button class="btn ghost danger" type="button" data-act="wipe">Delete my data</button>
+      </div>
+      <p class="disclaimer">Self-report results describe tendencies, not fixed traits, and can shift with mood, context and life stage. This tool is not a diagnosis. If you are struggling with distress that does not ease, a qualified professional can help.</p>
+    </section>
+  </main>
+
+  <footer class="footer mono">PSYCHE·LAB v1.0 · client-side only · educational use</footer>
+
+  <dialog id="dlg-method" aria-labelledby="method-title">
+    <form method="dialog" class="dlg-close"><button class="btn ghost sm" aria-label="Close dialog">Close ✕</button></form>
+    <h2 id="method-title">How it works</h2>
+    <div class="dlg-body">
+      <h3>Model</h3>
+      <p>The analyzer measures the Big Five (OCEAN) domains: Openness, Conscientiousness, Extraversion, Agreeableness and Neuroticism. It is the most widely researched trait model in personality psychology. Each domain has 10 statements split into two facets of 5.</p>
+      <h3>Scoring</h3>
+      <p>Statements are answered on a 5-point scale. Reverse-keyed statements are flipped (6 − answer). Each domain is the sum of its 10 statements rescaled to 0–100; each facet is the rescaled sum of its 5.</p>
+      <h3>Percentiles</h3>
+      <p>Percentiles compare your score with a reference distribution (mean and standard deviation per domain) using a normal approximation. The reference values in <code>data.js</code> are rounded illustrative estimates, not published clinical norms.</p>
+      <h3>Response-quality checks</h3>
+      <ul>
+        <li><b>Pair consistency</b>: eight pairs of opposite-worded statements should agree after reverse scoring.</li>
+        <li><b>Agreement bias</b>: a habit of saying "agree" (or "disagree") regardless of content.</li>
+        <li><b>Identical streak</b>: the longest run of the same answer.</li>
+        <li><b>Response time</b>: very fast median times suggest statements were not read. Thresholds are heuristics.</li>
+      </ul>
+      <h3>Archetypes</h3>
+      <p>Your five z-scores are compared with eleven target profiles; the nearest wins. It is a narrative lens, not a clinical or scientific type.</p>
+      <h3>Privacy</h3>
+      <p>Scoring happens entirely in your browser. Sessions and reports are stored in <code>localStorage</code> on this device only. Apart from loading fonts from Google Fonts, the page makes no network requests.</p>
+      <h3>Limits</h3>
+      <p>The statements are original items written in the spirit of public-domain IPIP Big-Five markers and have not been independently validated. Self-report is subject to mood, context and self-perception. Do not use results for hiring, diagnosis or other high-stakes decisions.</p>
+    </div>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="tooltip" class="tooltip" hidden></div>
+
+  <script src="data.js"></script>
+  <script src="engine.js"></script>
+  <script src="storage.js"></script>
+  <script src="background.js"></script>
+  <script src="charts.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
